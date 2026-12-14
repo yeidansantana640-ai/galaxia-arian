@@ -17,10 +17,15 @@
   let tx = 0, ty = 0, x = 0, y = 0, bx = null, by = null, raf = 0, last = 0, tiltOn = false;
   const R = Math.PI / 180;
   const soft = v => { const a = Math.abs(v), d = .06; return a < d ? 0 : Math.sign(v) * Math.min(1, (a - d) / (1 - d)); }; // zona muerta: el pulso no mueve nada
+  // las variables van solo en las piezas que se mueven: ponerlas en <html> recalculaba los estilos de toda la página en cada fotograma
+  const MOVING = ".map>canvas:first-child, .view-bg, .pv-amb canvas, .pv-cine, .gate-lock, .lcard, .pcard, .mission, .enc-card, .shop-card, .scene-fig, .phead-art, .droid-fab";
+  const paint = () => { const sx = x.toFixed(3), sy = y.toFixed(3);
+    for (const el of document.querySelectorAll(MOVING)) { el.style.setProperty("--tx", sx); el.style.setProperty("--ty", sy); } };
+  setInterval(() => { if (tiltOn && !raf && !document.hidden) paint(); }, 700); // piezas que aparecen al cambiar de sección
   const step = t => {
     const k = 1 - Math.exp(-(last ? Math.min(64, t - last) : 16) / 140); last = t; // suavizado igual a 60 o 120 Hz
     x += (tx - x) * k; y += (ty - y) * k;
-    root.style.setProperty("--tx", x.toFixed(3)); root.style.setProperty("--ty", y.toFixed(3));
+    paint();
     if (Math.abs(tx - x) + Math.abs(ty - y) > .003) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
   };
   const onTilt = e => {
@@ -98,21 +103,20 @@
   const polvo = (cols, quiet, dim) => {
     const cv = document.createElement("canvas");
     cv.setAttribute("aria-hidden", "true"); cv.className = "polvo";
-    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000;mix-blend-mode:screen";
+    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000";
     document.body.appendChild(cv);
     const c = cv.getContext("2d");
     let W = 0, H = 0, raf = 0, t0 = 0, fade = 1;
-    const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); };
+    const size = () => { const d = 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); };
     size(); addEventListener("resize", size);
-    const P = Array.from({ length: 48 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, z: .3 + Math.random() * .7, ph: Math.random() * 6.3, col: cols[i % cols.length] }));
+    const P = Array.from({ length: 40 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, z: .3 + Math.random() * .7, ph: Math.random() * 6.3, col: cols[i % cols.length], rgb: `rgb(${cols[i % cols.length]})` }));
     const S = [], R = [];
-    const num = k => parseFloat(root.style.getPropertyValue(k)) || 0;
     const frame = t => {
       raf = 0;
       if (document.hidden) { t0 = 0; return; }
       if (quiet()) { c.clearRect(0, 0, W, H); t0 = 0; setTimeout(kick, 1000); return; }
       const dt = Math.min(3, t0 ? (t - t0) / 16.7 : 1); t0 = t;
-      const gx = num("--tx"), gy = num("--ty"), drag = Math.pow(.95, dt);
+      const gx = x, gy = y, drag = Math.pow(.95, dt);
       fade += ((dim ? dim() : 1) - fade) * .08;
       c.clearRect(0, 0, W, H); c.globalCompositeOperation = "lighter"; c.lineCap = "round";
       for (const p of P) {
@@ -123,16 +127,17 @@
         if (p.y < -12) p.y = H + 12; else if (p.y > H + 12) p.y = -12;
         const a = (.22 + .5 * p.z) * (.55 + .45 * Math.sin(t / 650 + p.ph * 3)) * fade, r = .5 + p.z * 1.2;
         const v = Math.hypot(p.vx, p.vy);
-        if (v > .5) { c.strokeStyle = `rgba(${p.col},${a * .55})`; c.lineWidth = r * 1.3; c.beginPath(); c.moveTo(p.x - p.vx * 7, p.y - p.vy * 7); c.lineTo(p.x, p.y); c.stroke(); }
-        c.fillStyle = `rgba(${p.col},${a})`; c.beginPath(); c.arc(p.x, p.y, r, 0, 6.283); c.fill();
+        c.fillStyle = c.strokeStyle = p.rgb; // un color fijo por partícula y transparencia con globalAlpha: mucho más barato
+        if (v > .8) { c.globalAlpha = a * .5; c.lineWidth = r * 1.3; c.beginPath(); c.moveTo(p.x - p.vx * 7, p.y - p.vy * 7); c.lineTo(p.x, p.y); c.stroke(); }
+        c.globalAlpha = a; c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
       }
       for (let i = R.length; i--;) { const o = R[i]; o.l -= .045 * dt; if (o.l <= 0) { R.splice(i, 1); continue; }
-        c.strokeStyle = `rgba(${o.col},${o.l * .5})`; c.lineWidth = 1.5; c.beginPath(); c.arc(o.x, o.y, 6 + (1 - o.l) * 30, 0, 6.283); c.stroke(); }
+        c.globalAlpha = o.l * .5; c.strokeStyle = `rgb(${o.col})`; c.lineWidth = 1.5; c.beginPath(); c.arc(o.x, o.y, 6 + (1 - o.l) * 30, 0, 6.283); c.stroke(); }
       for (let i = S.length; i--;) { const s = S[i]; s.l -= .03 * dt; if (s.l <= 0) { S.splice(i, 1); continue; }
         s.vx = (s.vx + gx * .12 * dt) * Math.pow(.92, dt); s.vy = (s.vy + gy * .12 * dt + .03 * dt) * Math.pow(.92, dt);
         s.x += s.vx * dt; s.y += s.vy * dt;
-        c.fillStyle = `rgba(${s.col},${s.l})`; c.beginPath(); c.arc(s.x, s.y, .6 + s.l * 1.8, 0, 6.283); c.fill(); }
-      c.globalCompositeOperation = "source-over";
+        const q = .6 + s.l * 1.8; c.globalAlpha = s.l; c.fillStyle = `rgb(${s.col})`; c.fillRect(s.x - q, s.y - q, q * 2, q * 2); }
+      c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
       raf = requestAnimationFrame(frame);
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
