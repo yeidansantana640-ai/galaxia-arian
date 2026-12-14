@@ -18,6 +18,6 @@ cat <<'H'
 H
 cat styles.css
 echo '</style></head><body><script>'
-cat data.public.js data.enc.js data2.js core.js i18n.data.js i18n.js missions.js map.js droid.js guide.js sync.js scenes.js fauna.js enciclo.js views.js
+cat data.public.js data.enc.js data2.js core.js i18n.data.js i18n.js missions.js map.js droid.js guide.js sync.js scenes.js fauna.js enciclo.js premium.js views.js
 echo '</script></body></html>'
 } > ../index.html

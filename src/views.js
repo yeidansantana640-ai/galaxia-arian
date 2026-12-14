@@ -17,12 +17,14 @@ function render() {
   updateBadges();
   if (route.name !== "planet") stopAmbience();
   document.body.classList.toggle("hide-droid", !["map", "planet"].includes(route.name));
-  if (route.name === "map") { render.last = "map"; viewEl.replaceChildren(); viewEl.style.display = "none"; MAP.show(document.getElementById("app")); return; }
+  if (route.name === "map") { render.last = "map"; viewEl.replaceChildren(); viewEl.style.display = "none"; MAP.show(document.getElementById("app")); fxTabInd(); return; }
   MAP.hide(); viewEl.style.display = "";
   const V = { enciclo: viewEnciclo, letters: viewLetters, planets: viewPlanets, memories: viewMemories, secrets: viewSecrets, planet: viewPlanet, settings: viewSettings }[route.name] || viewPlanets;
   const key = route.name + JSON.stringify(route.params || {});
-  viewEl.classList.toggle("noanim", key === render.last); render.last = key;
+  const fresh = key !== render.last;
+  viewEl.classList.toggle("noanim", !fresh); render.last = key;
   viewEl.replaceChildren(V(route.params));
+  fxAfterRender(fresh);
 }
 function rerender() { if (route.name === "map") MAP.refresh(); else if (!$(".modal") && !$(".reader")) { const y = scrollY; render(); scrollTo(0, y); } else updateBadges(); }
 function updateBadges() {
