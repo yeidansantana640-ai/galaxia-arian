@@ -991,7 +991,7 @@ html.lang-out body{transition:opacity .25s,filter .25s;opacity:0;filter:blur(6px
 .lcard .lk--scene img{width:100%;height:100%;object-fit:cover;display:block}
 .lcard .lk-kind{position:absolute;right:3px;bottom:3px;width:22px;height:22px;border-radius:7px;background:rgba(4,6,16,.78);display:grid;place-items:center}
 .lcard .lk-kind svg{width:16px !important;height:16px !important}
-.lcard:hover .lk--scene img{transform:scale(1.06);transition:transform .4s}
+@media (hover:hover) and (pointer:fine){.lcard:hover .lk--scene img{transform:scale(1.06);transition:transform .4s}}
 .plabel small:empty{display:none}
 @media (max-width:520px){.map-title p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 210px)}}
 @media (max-width:420px){.map-title h1{letter-spacing:.11em;white-space:nowrap;font-size:14px}}
@@ -1054,3 +1054,24 @@ html[data-wipe=letter]::view-transition-new(root){animation:vtin .32s ease-out b
 @keyframes tabpop{0%{transform:scale(.82)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.tab[aria-current=page] svg{animation:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 html[data-motion=reduced] .tab[aria-current=page] svg{animation:none}
+
+/* ================= pulido móvil (14 dic 2026) ================= */
+button,a,[role=button],.toast{touch-action:manipulation}
+.map,.holdbtn,.droid-fab,.pnode{-webkit-touch-callout:none}
+/* zona de toque más grande en los interruptores, sin cambiar cómo se ven */
+.switch::before{content:"";position:absolute;inset:-9px -6px}
+.tab svg{transition:transform .14s var(--ease)}
+.tab:active svg{transform:scale(.86)}
+/* final de la página del planeta: que no quede bajo el droide */
+.pv{padding-bottom:calc(var(--tabh) + var(--sb) + 100px)}
+/* avisos: no tapan ni roban el toque a la ✕ de ventanas y cartas abiertas */
+body:has(.modal) .toast,body:has(.reader) .toast{pointer-events:none}
+.modal-card{max-height:calc(100dvh - var(--st) - 84px)}
+@media (min-width:700px){.modal-card{max-height:86dvh}}
+/* cabecera del mapa en móviles estrechos: el título no choca con los botones */
+.map-title h1{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:374px){
+  .map-title h1{font-size:12px;letter-spacing:.06em}
+  .map-head{gap:6px}
+  .map-hint{max-width:calc(100% - 110px);white-space:normal;line-height:1.3}
+}

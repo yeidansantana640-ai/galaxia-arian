@@ -220,11 +220,21 @@ const MAP = (() => {
 
   /* ---------- gestures ---------- */
   const ptrs = new Map(); let pinch = null, drag = null, moved = 0, lastTap = 0; const vel = { x: 0, y: 0, active: false };
+  /* en móvil los planetas lejanos miden ~30px: un toque a menos de 24px del centro también cuenta */
+  function nearNode(x, y) {
+    let best = null, bd = 1e9;
+    for (const n of root.querySelectorAll(".pnode")) {
+      const r = n.getBoundingClientRect(); if (!r.width) continue;
+      const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+      if (d < Math.max(24, r.width / 2 + 10) && d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
   function onDown(e) {
     if (e.target.closest(".map-ui")) return;
     root.setPointerCapture && root.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }); target = null; vel.active = false;
-    if (ptrs.size === 1) { drag = { x: e.clientX, y: e.clientY, node: e.target.closest(".pnode") }; moved = 0; root.classList.add("dragging"); }
+    if (ptrs.size === 1) { drag = { x: e.clientX, y: e.clientY, node: e.target.closest(".pnode") || nearNode(e.clientX, e.clientY) }; moved = 0; root.classList.add("dragging"); }
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: cam.s, w: toWorld((a.x + b.x) / 2, (a.y + b.y) / 2) }; drag = null; }
   }
   function onMove(e) {
