@@ -87,7 +87,7 @@ function hintFor(u) {
 }
 function letterCard(l, un) {
   const ok = un.has(l.id), read = S.readLetters.includes(l.id), fav = favs().includes(l.id), lang = LANG[l.language];
-  return h("button", { class: "lcard", disabled: !ok, onclick: () => ok && openLetter(l.id), "aria-label": ok ? l.title : "Carta bloqueada" },
+  return h("button", { class: "lcard", "data-id": l.id, disabled: !ok, onclick: e => ok && fxOpenLetter(l.id, e.currentTarget), "aria-label": ok ? l.title : "Carta bloqueada" },
     ok && SC.thumb(l.n) ? h("div", { class: "lk lk--scene" }, h("img", { src: SC.thumb(l.n), alt: "", loading: "lazy", decoding: "async" }), h("span", { class: "lk-kind kind-ic" }, kindIcon(l, false))) : h("div", { class: "lk kind-ic" }, kindIcon(l, !ok)),
     h("div", { class: "grow" }, h("b", null, ok ? l.title : "Señal cifrada"), h("span", null, ok ? `${kindOf(l).name} · ${CAT[l.category]}${lang ? " · " + lang : ""}` : hintFor(l.unlock))),
     ok && fav ? h("span", { class: "fav", "aria-label": "Favorita" }, "★") : null,
@@ -137,11 +137,12 @@ function openLetter(id, fromList, noFinale) {
     h("button", { class: "btn", disabled: idx >= sib.length - 1, onclick: () => openLetter(sib[idx + 1].id, fromList) }, "Siguiente →"));
   readerEl = h("div", { class: "reader", role: "dialog", "aria-label": l.title },
     bg, h("div", { class: "reader-in" },
-      h("div", { class: "reader-top" }, h("button", { class: "back", onclick: () => { closeReader(); } }, svgHTML(ICON.back), "Volver"), h("div", { class: "grow" }), h("span", { class: "chip " + (K.k === "holocron" ? "chip--gold" : "chip--accent") }, K.name), favBtn),
+      h("div", { class: "reader-top" }, h("button", { class: "back", onclick: () => fxCloseReader() }, svgHTML(ICON.back), "Volver"), h("i", { class: "rprog", "aria-hidden": "true" }), h("div", { class: "grow" }), h("span", { class: "chip " + (K.k === "holocron" ? "chip--gold" : "chip--accent") }, K.name), favBtn),
       art, intro, paper, h("div", { class: "saber" }), nav,
       h("button", { class: "btn btn--ghost", onclick: () => { closeReader(); go("planet", { id: l.planet }); } }, `Ir a ${P[l.planet].name}`)));
   document.body.append(readerEl); document.body.classList.add("hide-droid");
-  readerEl.addEventListener("keydown", e => { if (e.key === "Escape") closeReader(); });
+  readerEl.dataset.id = id;
+  readerEl.addEventListener("keydown", e => { if (e.key === "Escape") fxCloseReader(); });
   readerEl.tabIndex = -1; readerEl.focus();
   markRead(id);
 }

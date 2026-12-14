@@ -1012,8 +1012,11 @@ html.lang-out body{transition:opacity .25s,filter .25s;opacity:0;filter:blur(6px
 /* brillo holográfico al pasar el ratón */
 .enc-card{position:relative;overflow:hidden}
 @media (hover:hover) and (pointer:fine){
-  .lcard::after,.pcard::after,.enc-card::after,.shop-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.08) 50%,transparent 65%);transform:translateX(-110%);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
-  .lcard:hover::after,.pcard:hover::after,.enc-card:hover::after,.shop-card:hover::after{transform:translateX(110%)}
+  /* foco de luz que sigue al ratón + borde que se ilumina por donde pasa */
+  .lcard,.pcard,.shop-card,.mission{position:relative}
+  .lcard::after,.pcard::after,.enc-card::after,.shop-card::after,.mission::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;
+    background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),hsl(var(--accent-h) 100% 75% / .2),transparent 70%)}
+  .lcard:hover::after,.pcard:hover::after,.enc-card:hover::after,.shop-card:hover::after,.mission:hover::after{opacity:1}
   .lcard,.pcard,.enc-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s ease,background .25s ease}
   .lcard:hover,.pcard:hover,.enc-card:hover{transform:translateY(-2px);border-color:hsl(var(--accent-h) 100% 70% / .35)}
   .btn{transition:transform .15s ease,box-shadow .25s ease,filter .25s ease}
@@ -1030,3 +1033,24 @@ html[data-motion=reduced] .rv{opacity:1;transform:none}
 .scene-fig>svg{animation:kenburns 12s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 60%}
 @keyframes kenburns{from{transform:scale(1.09)}to{transform:none}}
 .lite .scene-fig>svg{animation-duration:6s}
+
+/* ---- la miniatura de la carta se convierte en su ilustración (View Transitions) ---- */
+::view-transition-group(lhero){animation-duration:.48s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+::view-transition-old(lhero),::view-transition-new(lhero){height:100%;width:100%;object-fit:cover;animation-duration:.48s}
+::view-transition-image-pair(lhero){border-radius:20px;overflow:hidden}
+html[data-wipe=letter]::view-transition-old(root){animation:vtout .24s ease-out both}
+html[data-wipe=letter]::view-transition-new(root){animation:vtin .32s ease-out both}
+@keyframes vtout{to{opacity:0}}@keyframes vtin{from{opacity:0}}
+.reader.vt-in .scene-fig{animation:none}
+/* ---- barra de lectura: cuánto queda de carta (sin JavaScript, la mueve el scroll) ---- */
+.rprog{display:none}
+@supports (animation-timeline:scroll()){
+  .rprog{display:block;position:absolute;left:-16px;right:-16px;top:0;height:2px;transform-origin:0 50%;transform:scaleX(0);pointer-events:none;
+    background:linear-gradient(90deg,var(--accent),var(--gold));box-shadow:0 0 10px var(--accent-glow);animation:rprog linear both;animation-timeline:scroll(nearest block)}
+}
+@keyframes rprog{to{transform:scaleX(1)}}
+/* ---- el icono de la pestaña elegida da un pequeño salto ---- */
+.tab[aria-current=page] svg{animation:tabpop .42s cubic-bezier(.3,1.5,.5,1)}
+@keyframes tabpop{0%{transform:scale(.82)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.tab[aria-current=page] svg{animation:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+html[data-motion=reduced] .tab[aria-current=page] svg{animation:none}

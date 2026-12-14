@@ -532,7 +532,7 @@ function ambientLayer(pid) {
   let t = 0, skip = 0;
   (function fr() {
     if (!cv.isConnected) { removeEventListener("resize", size); return; }
-    if (LITE() && (++skip & 1)) { requestAnimationFrame(fr); return; }
+    if ((LITE() && (++skip & 1)) || readerEl || document.hidden) { requestAnimationFrame(fr); return; } // la carta tapa la pantalla: no se dibuja
     t += LITE() ? 2 : 1; g.clearRect(0, 0, W, H);
     for (const p of ps) {
       let x = p.x * W, y = p.y * H;

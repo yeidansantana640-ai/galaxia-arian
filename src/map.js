@@ -270,6 +270,7 @@ const MAP = (() => {
       SFX.bad(); droidSay(`Esa señal está cifrada. Visita ${10 - visitedCount() > 0 ? 10 - visitedCount() + " planeta" + (10 - visitedCount() > 1 ? "s" : "") + " más" : "más planetas"} y la ruta se revelará.`);
       return;
     }
+    prefetchPlanet(pid);
     sel = pid; SFX.select();
     for (const id in nodes) nodes[id].toggleAttribute("data-sel", id === pid);
     const L = LAYOUT[pid], s = clamp(46 / L.r, minS * 2.2, 1.1);

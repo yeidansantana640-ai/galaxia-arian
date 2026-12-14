@@ -19,11 +19,9 @@ function fxReveal(root) {
     }
   }, { rootMargin: "0px 0px -6% 0px", threshold: .08 });
   const fold = innerHeight * .92;
-  root.querySelectorAll(FX_SEL).forEach(el => {
-    if (el.closest(".modal,.reader")) return;
-    if (el.getBoundingClientRect().top < fold) return; // lo que ya se ve entra con la página
-    el.classList.add("rv"); fxIO.observe(el);
-  });
+  // primero se leen todas las posiciones y después se escribe: una sola maquetación
+  const below = [...root.querySelectorAll(FX_SEL)].filter(el => !el.closest(".modal") && el.getBoundingClientRect().top >= fold);
+  below.forEach(el => { el.classList.add("rv"); fxIO.observe(el); });
 }
 function fxCount(root) {
   if (reduced()) return;
@@ -35,7 +33,8 @@ function fxCount(root) {
     requestAnimationFrame(tick);
   });
 }
-function fxTabInd() {
+function fxTabInd() { cancelAnimationFrame(fxTabInd.r); fxTabInd.r = requestAnimationFrame(fxTabIndNow); }
+function fxTabIndNow() {
   if (!tabbar) return;
   let ind = tabbar.querySelector(".tab-ind"); if (!ind) { ind = h("span", { class: "tab-ind", "aria-hidden": "true" }); tabbar.append(ind); }
   const t = tabbar.querySelector('.tab[aria-current="page"]');
@@ -61,4 +60,47 @@ function fxAfterRender(fresh) {
   if (!fresh) return;
   const root = viewEl;
   requestAnimationFrame(() => { fxReveal(root); fxCount(root); fxParallax(root); });
+}
+
+/* ---- transición compartida: la miniatura de la carta crece y se convierte en su ilustración ----
+   View Transitions (Chrome, Safari 18+). Donde no existe, la carta se abre como siempre. */
+const fxVT = () => !!document.startViewTransition && !reduced();
+const inView = el => { const r = el.getBoundingClientRect(); return r.bottom > 40 && r.top < innerHeight - 40; };
+function fxOpenLetter(id, card) {
+  const thumb = card && card.querySelector(".lk--scene");
+  if (!fxVT() || !thumb || !inView(thumb)) return openLetter(id);
+  thumb.style.viewTransitionName = "lhero"; document.documentElement.dataset.wipe = "letter";
+  let fig = null;
+  const t = document.startViewTransition(() => {
+    thumb.style.viewTransitionName = "";
+    openLetter(id);
+    fig = readerEl && readerEl.querySelector(".scene-fig");
+    if (fig) { readerEl.classList.add("vt-in"); fig.style.viewTransitionName = "lhero"; }
+  });
+  t.finished.finally(() => { if (fig) fig.style.viewTransitionName = ""; });
+}
+function fxCloseReader() {
+  const id = readerEl && readerEl.dataset.id, fig = readerEl && readerEl.querySelector(".scene-fig");
+  if (!fxVT() || !fig || !inView(fig)) return closeReader();
+  fig.style.viewTransitionName = "lhero"; document.documentElement.dataset.wipe = "letter";
+  let thumb = null;
+  const t = document.startViewTransition(() => {
+    fig.style.viewTransitionName = "";
+    closeReader();
+    thumb = viewEl.querySelector(`.lcard[data-id="${id}"] .lk--scene`);
+    if (thumb && inView(thumb)) thumb.style.viewTransitionName = "lhero"; else thumb = null;
+  });
+  t.finished.finally(() => { if (thumb) thumb.style.viewTransitionName = ""; });
+}
+
+/* ---- foco de luz que sigue al ratón por las tarjetas (solo ordenador) ---- */
+if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
+  let last = null;
+  document.addEventListener("pointermove", e => {
+    const c = e.target.closest && e.target.closest(".lcard,.pcard,.enc-card,.shop-card,.mission");
+    if (!c) return; if (c !== last) { last = c; c._r = null; }
+    const r = c._r || (c._r = c.getBoundingClientRect());
+    c.style.setProperty("--mx", (e.clientX - r.left).toFixed(0) + "px"); c.style.setProperty("--my", (e.clientY - r.top).toFixed(0) + "px");
+  }, { passive: true });
+  addEventListener("scroll", () => { if (last) last._r = null; }, { passive: true });
 }
