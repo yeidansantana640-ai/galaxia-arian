@@ -1090,10 +1090,10 @@ body:has(.modal) .toast,body:has(.reader) .toast{pointer-events:none}
 }
 /* ---- la galaxia en tus manos: al inclinar el móvil las capas se mueven a distinta profundidad (movil.js) ---- */
 @media (hover:none) and (pointer:coarse){
-  .tilt .map>canvas:first-child{scale:1.06;translate:calc(var(--tx,0) * -18px) calc(var(--ty,0) * -14px)}
-  .tilt .view-bg,.tilt .pv-amb canvas{scale:1.06;translate:calc(var(--tx,0) * -14px) calc(var(--ty,0) * -10px)}
-  .tilt .pv-cine{--px:var(--tx,0);--py:var(--ty,0)}
-  .tilt .gate-lock{translate:calc(var(--tx,0) * 12px) calc(var(--ty,0) * 8px)}
+  .tilt .map>canvas:first-child{scale:1.06;translate:calc(var(--tx,0) * -11px) calc(var(--ty,0) * -8px)}
+  .tilt .view-bg,.tilt .pv-amb canvas{scale:1.06;translate:calc(var(--tx,0) * -9px) calc(var(--ty,0) * -6px)}
+  .tilt .pv-cine{--px:calc(var(--tx,0) * .6);--py:calc(var(--ty,0) * .6)}
+  .tilt .gate-lock{translate:calc(var(--tx,0) * 8px) calc(var(--ty,0) * 5px)}
 }
 html[data-motion=reduced] .tilt .map>canvas:first-child,html[data-motion=reduced] .tilt .view-bg,html[data-motion=reduced] .tilt .pv-amb canvas,html[data-motion=reduced] .tilt .gate-lock{translate:none;scale:none}
 /* ---- más profundidad al inclinar: brillo holográfico que recorre las tarjetas, planetas que flotan,
@@ -1101,11 +1101,11 @@ html[data-motion=reduced] .tilt .map>canvas:first-child,html[data-motion=reduced
 @media (hover:none) and (pointer:coarse){
   .tilt .lcard,.tilt .pcard,.tilt .mission,.tilt .enc-card,.tilt .shop-card{position:relative}
   .tilt .lcard::after,.tilt .pcard::after,.tilt .mission::after,.tilt .enc-card::after,.tilt .shop-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-    background:radial-gradient(200px circle at calc(50% + var(--tx,0) * 70%) calc(40% + var(--ty,0) * 90%),hsl(var(--accent-h) 100% 75% / .17),transparent 70%)}
-  .tilt .pcard .planet{translate:calc(var(--tx,0) * 8px) calc(var(--ty,0) * 6px)}
-  .tilt .scene-fig>svg,.tilt .scene-fig .scn{scale:1.08;translate:calc(var(--tx,0) * -12px) calc(var(--ty,0) * -7px)}
-  .tilt .phead-art .scn{scale:1.08;translate:calc(var(--tx,0) * -16px) calc(var(--ty,0) * -9px)}
-  .tilt .droid-fab svg{rotate:calc(var(--tx,0) * 12deg);transform-origin:50% 90%}
+    background:radial-gradient(200px circle at calc(50% + var(--tx,0) * 55%) calc(40% + var(--ty,0) * 65%),hsl(var(--accent-h) 100% 75% / .17),transparent 70%)}
+  .tilt .pcard .planet{translate:calc(var(--tx,0) * 5px) calc(var(--ty,0) * 4px)}
+  .tilt .scene-fig>svg,.tilt .scene-fig .scn{scale:1.08;translate:calc(var(--tx,0) * -8px) calc(var(--ty,0) * -5px)}
+  .tilt .phead-art .scn{scale:1.08;translate:calc(var(--tx,0) * -10px) calc(var(--ty,0) * -6px)}
+  .tilt .droid-fab svg{rotate:calc(var(--tx,0) * 8deg);transform-origin:50% 90%}
 }
 html[data-motion=reduced] .tilt *{translate:none!important;rotate:none!important}
 html[data-motion=reduced] .tilt .lcard::after,html[data-motion=reduced] .tilt .pcard::after,html[data-motion=reduced] .tilt .mission::after{background:none}
@@ -4246,22 +4246,32 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
   if (!matchMedia("(hover: none) and (pointer: coarse)").matches) return;
   const root = document.documentElement;
 
-  /* ---------- inclinación ---------- */
-  let tx = 0, ty = 0, x = 0, y = 0, base = null, raf = 0, tiltOn = false;
-  const step = () => {
-    x += (tx - x) * .1; y += (ty - y) * .1;
+  /* ---------- inclinación ----------
+     Se usa la dirección de la gravedad (calculada con beta y gamma), no los ángulos sueltos:
+     así no hay saltos cuando el móvil está casi de pie ni al girarlo en horizontal.
+     El centro es la postura en la que se sostiene y solo se reajusta muy despacio (unos 10 s). */
+  let tx = 0, ty = 0, x = 0, y = 0, bx = null, by = null, raf = 0, last = 0, tiltOn = false;
+  const R = Math.PI / 180;
+  const soft = v => { const a = Math.abs(v), d = .06; return a < d ? 0 : Math.sign(v) * Math.min(1, (a - d) / (1 - d)); }; // zona muerta: el pulso no mueve nada
+  const step = t => {
+    const k = 1 - Math.exp(-(last ? Math.min(64, t - last) : 16) / 140); last = t; // suavizado igual a 60 o 120 Hz
+    x += (tx - x) * k; y += (ty - y) * k;
     root.style.setProperty("--tx", x.toFixed(3)); root.style.setProperty("--ty", y.toFixed(3));
-    raf = Math.abs(tx - x) + Math.abs(ty - y) > .002 ? requestAnimationFrame(step) : 0;
+    if (Math.abs(tx - x) + Math.abs(ty - y) > .003) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
   };
   const onTilt = e => {
-    if (e.gamma == null || document.hidden) return;
+    if (e.beta == null || e.gamma == null || document.hidden) return;
     if (reduced()) { tx = ty = 0; } else {
-      base = base == null ? e.beta : base + (e.beta - base) * .01; // la postura en la que se sostiene es el centro
-      // redondeado a centésimas: el temblor del sensor no repinta la pantalla sin parar
-      tx = Math.round(clamp(e.gamma / 25, -1, 1) * 100) / 100; ty = Math.round(clamp((e.beta - base) / 25, -1, 1) * 100) / 100;
+      const b = e.beta * R, g = e.gamma * R;
+      let gx = Math.sin(g) * Math.cos(b), gy = Math.sin(b); // gravedad en el plano de la pantalla
+      const a = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * R; // móvil en horizontal
+      const sx = gx * Math.cos(a) + gy * Math.sin(a), sy = gy * Math.cos(a) - gx * Math.sin(a);
+      if (bx == null) { bx = sx; by = sy; } else { bx += (sx - bx) * .0015; by += (sy - by) * .0015; }
+      tx = soft(clamp((sx - bx) / .4, -1, 1)); ty = soft(clamp((sy - by) / .35, -1, 1));
     }
     if (!raf) raf = requestAnimationFrame(step);
   };
+  addEventListener("orientationchange", () => { bx = by = null; });
   const startTilt = () => { if (tiltOn) return; tiltOn = true; root.classList.add("tilt"); addEventListener("deviceorientation", onTilt, { passive: true }); };
   const D = window.DeviceOrientationEvent;
   if (D && typeof D.requestPermission === "function") {

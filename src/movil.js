@@ -9,22 +9,32 @@
   if (!matchMedia("(hover: none) and (pointer: coarse)").matches) return;
   const root = document.documentElement;
 
-  /* ---------- inclinación ---------- */
-  let tx = 0, ty = 0, x = 0, y = 0, base = null, raf = 0, tiltOn = false;
-  const step = () => {
-    x += (tx - x) * .1; y += (ty - y) * .1;
+  /* ---------- inclinación ----------
+     Se usa la dirección de la gravedad (calculada con beta y gamma), no los ángulos sueltos:
+     así no hay saltos cuando el móvil está casi de pie ni al girarlo en horizontal.
+     El centro es la postura en la que se sostiene y solo se reajusta muy despacio (unos 10 s). */
+  let tx = 0, ty = 0, x = 0, y = 0, bx = null, by = null, raf = 0, last = 0, tiltOn = false;
+  const R = Math.PI / 180;
+  const soft = v => { const a = Math.abs(v), d = .06; return a < d ? 0 : Math.sign(v) * Math.min(1, (a - d) / (1 - d)); }; // zona muerta: el pulso no mueve nada
+  const step = t => {
+    const k = 1 - Math.exp(-(last ? Math.min(64, t - last) : 16) / 140); last = t; // suavizado igual a 60 o 120 Hz
+    x += (tx - x) * k; y += (ty - y) * k;
     root.style.setProperty("--tx", x.toFixed(3)); root.style.setProperty("--ty", y.toFixed(3));
-    raf = Math.abs(tx - x) + Math.abs(ty - y) > .002 ? requestAnimationFrame(step) : 0;
+    if (Math.abs(tx - x) + Math.abs(ty - y) > .003) raf = requestAnimationFrame(step); else { raf = 0; last = 0; }
   };
   const onTilt = e => {
-    if (e.gamma == null || document.hidden) return;
+    if (e.beta == null || e.gamma == null || document.hidden) return;
     if (reduced()) { tx = ty = 0; } else {
-      base = base == null ? e.beta : base + (e.beta - base) * .01; // la postura en la que se sostiene es el centro
-      // redondeado a centésimas: el temblor del sensor no repinta la pantalla sin parar
-      tx = Math.round(clamp(e.gamma / 25, -1, 1) * 100) / 100; ty = Math.round(clamp((e.beta - base) / 25, -1, 1) * 100) / 100;
+      const b = e.beta * R, g = e.gamma * R;
+      let gx = Math.sin(g) * Math.cos(b), gy = Math.sin(b); // gravedad en el plano de la pantalla
+      const a = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * R; // móvil en horizontal
+      const sx = gx * Math.cos(a) + gy * Math.sin(a), sy = gy * Math.cos(a) - gx * Math.sin(a);
+      if (bx == null) { bx = sx; by = sy; } else { bx += (sx - bx) * .0015; by += (sy - by) * .0015; }
+      tx = soft(clamp((sx - bx) / .4, -1, 1)); ty = soft(clamp((sy - by) / .35, -1, 1));
     }
     if (!raf) raf = requestAnimationFrame(step);
   };
+  addEventListener("orientationchange", () => { bx = by = null; });
   const startTilt = () => { if (tiltOn) return; tiltOn = true; root.classList.add("tilt"); addEventListener("deviceorientation", onTilt, { passive: true }); };
   const D = window.DeviceOrientationEvent;
   if (D && typeof D.requestPermission === "function") {

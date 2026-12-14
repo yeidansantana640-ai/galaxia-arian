@@ -1077,10 +1077,10 @@ body:has(.modal) .toast,body:has(.reader) .toast{pointer-events:none}
 }
 /* ---- la galaxia en tus manos: al inclinar el móvil las capas se mueven a distinta profundidad (movil.js) ---- */
 @media (hover:none) and (pointer:coarse){
-  .tilt .map>canvas:first-child{scale:1.06;translate:calc(var(--tx,0) * -18px) calc(var(--ty,0) * -14px)}
-  .tilt .view-bg,.tilt .pv-amb canvas{scale:1.06;translate:calc(var(--tx,0) * -14px) calc(var(--ty,0) * -10px)}
-  .tilt .pv-cine{--px:var(--tx,0);--py:var(--ty,0)}
-  .tilt .gate-lock{translate:calc(var(--tx,0) * 12px) calc(var(--ty,0) * 8px)}
+  .tilt .map>canvas:first-child{scale:1.06;translate:calc(var(--tx,0) * -11px) calc(var(--ty,0) * -8px)}
+  .tilt .view-bg,.tilt .pv-amb canvas{scale:1.06;translate:calc(var(--tx,0) * -9px) calc(var(--ty,0) * -6px)}
+  .tilt .pv-cine{--px:calc(var(--tx,0) * .6);--py:calc(var(--ty,0) * .6)}
+  .tilt .gate-lock{translate:calc(var(--tx,0) * 8px) calc(var(--ty,0) * 5px)}
 }
 html[data-motion=reduced] .tilt .map>canvas:first-child,html[data-motion=reduced] .tilt .view-bg,html[data-motion=reduced] .tilt .pv-amb canvas,html[data-motion=reduced] .tilt .gate-lock{translate:none;scale:none}
 /* ---- más profundidad al inclinar: brillo holográfico que recorre las tarjetas, planetas que flotan,
@@ -1088,11 +1088,11 @@ html[data-motion=reduced] .tilt .map>canvas:first-child,html[data-motion=reduced
 @media (hover:none) and (pointer:coarse){
   .tilt .lcard,.tilt .pcard,.tilt .mission,.tilt .enc-card,.tilt .shop-card{position:relative}
   .tilt .lcard::after,.tilt .pcard::after,.tilt .mission::after,.tilt .enc-card::after,.tilt .shop-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-    background:radial-gradient(200px circle at calc(50% + var(--tx,0) * 70%) calc(40% + var(--ty,0) * 90%),hsl(var(--accent-h) 100% 75% / .17),transparent 70%)}
-  .tilt .pcard .planet{translate:calc(var(--tx,0) * 8px) calc(var(--ty,0) * 6px)}
-  .tilt .scene-fig>svg,.tilt .scene-fig .scn{scale:1.08;translate:calc(var(--tx,0) * -12px) calc(var(--ty,0) * -7px)}
-  .tilt .phead-art .scn{scale:1.08;translate:calc(var(--tx,0) * -16px) calc(var(--ty,0) * -9px)}
-  .tilt .droid-fab svg{rotate:calc(var(--tx,0) * 12deg);transform-origin:50% 90%}
+    background:radial-gradient(200px circle at calc(50% + var(--tx,0) * 55%) calc(40% + var(--ty,0) * 65%),hsl(var(--accent-h) 100% 75% / .17),transparent 70%)}
+  .tilt .pcard .planet{translate:calc(var(--tx,0) * 5px) calc(var(--ty,0) * 4px)}
+  .tilt .scene-fig>svg,.tilt .scene-fig .scn{scale:1.08;translate:calc(var(--tx,0) * -8px) calc(var(--ty,0) * -5px)}
+  .tilt .phead-art .scn{scale:1.08;translate:calc(var(--tx,0) * -10px) calc(var(--ty,0) * -6px)}
+  .tilt .droid-fab svg{rotate:calc(var(--tx,0) * 8deg);transform-origin:50% 90%}
 }
 html[data-motion=reduced] .tilt *{translate:none!important;rotate:none!important}
 html[data-motion=reduced] .tilt .lcard::after,html[data-motion=reduced] .tilt .pcard::after,html[data-motion=reduced] .tilt .mission::after{background:none}
