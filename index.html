@@ -4274,14 +4274,15 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
   };
   addEventListener("orientationchange", () => { bx = by = null; });
   const startTilt = () => { if (tiltOn) return; tiltOn = true; root.classList.add("tilt"); addEventListener("deviceorientation", onTilt, { passive: true }); };
+  // iPhone pide permiso para el sensor y solo deja preguntarlo al tocar la pantalla: se pregunta con el primer toque
+  // en cualquier sitio (no solo en botones) y se sigue intentando hasta que se concede. En Android arranca solo.
   const D = window.DeviceOrientationEvent;
   if (D && typeof D.requestPermission === "function") {
-    const ask = e => {
-      if (!e.target.closest("button")) return;
-      document.removeEventListener("click", ask, true);
-      D.requestPermission().then(r => r === "granted" && startTilt()).catch(() => { });
-    };
-    document.addEventListener("click", ask, true);
+    let busy = false;
+    const off = () => ["touchend", "click"].forEach(t => document.removeEventListener(t, ask, true));
+    const ask = () => { if (busy || tiltOn) return; busy = true;
+      D.requestPermission().then(r => { if (r === "granted") { off(); startTilt(); } }).catch(() => { }).finally(() => { busy = false; }); };
+    ["touchend", "click"].forEach(t => document.addEventListener(t, ask, true));
   } else if (D) startTilt();
 
   /* ---------- vibración ---------- */
