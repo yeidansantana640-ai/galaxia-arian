@@ -20,7 +20,8 @@
     if (e.gamma == null || document.hidden) return;
     if (reduced()) { tx = ty = 0; } else {
       base = base == null ? e.beta : base + (e.beta - base) * .01; // la postura en la que se sostiene es el centro
-      tx = clamp(e.gamma / 25, -1, 1); ty = clamp((e.beta - base) / 25, -1, 1);
+      // redondeado a centésimas: el temblor del sensor no repinta la pantalla sin parar
+      tx = Math.round(clamp(e.gamma / 25, -1, 1) * 100) / 100; ty = Math.round(clamp((e.beta - base) / 25, -1, 1) * 100) / 100;
     }
     if (!raf) raf = requestAnimationFrame(step);
   };
